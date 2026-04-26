@@ -1,0 +1,17 @@
+* { box-sizing: border-box; }
+body { font-family: -apple-system, sans-serif; max-width: 820px; margin: 0 auto 2rem; padding: 0 1rem; color: #222; }
+nav { background: #2a2a2a; padding: .9rem 1rem; margin: 0 -1rem 1.5rem; }
+nav a { color: #fff; margin-right: 1rem; text-decoration: none; }
+nav span { color: #bbb; margin-right: 1rem; }
+h1 { margin-top: 1rem; }
+form { margin: 1rem 0; }
+input, textarea { display: block; margin: .4rem 0; padding: .5rem; width: 100%; border: 1px solid #ccc; border-radius: 4px; }
+textarea { min-height: 100px; }
+button { padding: .5rem 1rem; background: #2a6; color: #fff; border: 0; border-radius: 4px; cursor: pointer; }
+button:hover { background: #185; }
+.err { color: #b00; }
+ul { padding-left: 1.2rem; }
+li { margin: .3rem 0; }
+dt { font-weight: bold; margin-top: .5rem; }
+dd { margin-left: 1rem; }
+.body { white-space: pre-wrap; padding: 1rem; background: #f5f5f5; border-radius: 4px; }

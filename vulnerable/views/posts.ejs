@@ -1,0 +1,14 @@
+<%- include('_header') %>
+<h1>Posty</h1>
+<form method="get" action="/posts">
+  <input name="q" value="<%- q %>" placeholder="szukaj">
+  <button>Szukaj</button>
+</form>
+<% if (q) { %><p>Wyniki dla: <%- q %></p><% } %>
+<ul>
+<% posts.forEach(function(p) { %>
+  <li><a href="/posts/<%= p.id %>"><%- p.title %></a></li>
+<% }) %>
+</ul>
+<p><a href="/posts/new">Dodaj post</a></p>
+<%- include('_footer') %>

@@ -1,0 +1,16 @@
+<%- include('_header') %>
+<h1>Pliki</h1>
+<form method="post" action="/files/upload" enctype="multipart/form-data">
+  <input type="file" name="file">
+  <button>Wyślij</button>
+</form>
+<ul>
+<% files.forEach(function(f) { %>
+  <li>
+    <%- f.original_name %>
+    — <a href="/uploads/<%- f.stored_path %>">otwórz</a>
+    | <a href="/files/download?name=<%- f.stored_path %>">pobierz</a>
+  </li>
+<% }) %>
+</ul>
+<%- include('_footer') %>
