@@ -1,0 +1,16 @@
+<%- include('_header') %>
+<h1>Pliki</h1>
+<form method="post" action="/files/upload" enctype="multipart/form-data">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <input type="file" name="file" accept="image/jpeg,image/png,image/gif,image/webp">
+  <button>Wyślij</button>
+</form>
+<ul>
+<% files.forEach(function(f) { %>
+  <li>
+    <%= f.original_name %>
+    — <a href="/files/download?id=<%= f.id %>">pobierz</a>
+  </li>
+<% }) %>
+</ul>
+<%- include('_footer') %>

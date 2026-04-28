@@ -1,0 +1,15 @@
+<%- include('_header') %>
+<h1><%= post.title %></h1>
+<div class="body"><%= post.body %></div>
+<h3>Komentarze</h3>
+<ul>
+<% comments.forEach(function(c) { %>
+  <li><b><%= c.author %>:</b> <%= c.body %></li>
+<% }) %>
+</ul>
+<form method="post" action="/posts/<%= post.id %>/comment">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <textarea name="body" placeholder="dodaj komentarz" maxlength="1000"></textarea>
+  <button>Wyślij</button>
+</form>
+<%- include('_footer') %>

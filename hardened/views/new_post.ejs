@@ -1,0 +1,9 @@
+<%- include('_header') %>
+<h1>Nowy post</h1>
+<form method="post" action="/posts/new">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <input name="title" placeholder="tytuł" maxlength="200">
+  <textarea name="body" placeholder="treść" maxlength="5000"></textarea>
+  <button>Dodaj</button>
+</form>
+<%- include('_footer') %>

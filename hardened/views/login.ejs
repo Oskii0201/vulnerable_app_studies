@@ -1,0 +1,10 @@
+<%- include('_header') %>
+<h1>Logowanie</h1>
+<% if (error) { %><p class="err"><%= error %></p><% } %>
+<form method="post" action="/login">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <input name="username" placeholder="login" maxlength="30">
+  <input name="password" type="password" placeholder="hasło" maxlength="128">
+  <button>Zaloguj</button>
+</form>
+<%- include('_footer') %>
