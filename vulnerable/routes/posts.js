@@ -1,29 +1,32 @@
 const express = require('express');
 const { db } = require('../db');
+const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
 
-// VULN: SQL Injection w wyszukiwarce
 router.get('/', (req, res) => {
   const q = req.query.q || '';
-  const sql = `SELECT * FROM posts WHERE title LIKE '%${q}%' OR body LIKE '%${q}%' ORDER BY id DESC`;
-  const posts = db.prepare(sql).all();
+  const posts = db.prepare(
+    `SELECT * FROM posts WHERE title LIKE ? OR body LIKE ? ORDER BY id DESC`
+  ).all(`%${q}%`, `%${q}%`);
   res.render('posts', { posts, q });
 });
 
-router.get('/new', (req, res) => {
-  if (!req.session.user) return res.redirect('/login');
+router.get('/new', requireAuth, (req, res) => {
   res.render('new_post');
 });
 
-// VULN: brak ochrony CSRF — POST wykonywalny z dowolnej domeny
-// VULN: brak walidacji długości / formatu wejścia
-router.post('/new', (req, res) => {
-  if (!req.session.user) return res.redirect('/login');
+router.post('/new', requireAuth, (req, res) => {
   const { title, body } = req.body;
+  if (!title || title.trim().length === 0 || title.length > 200) {
+    return res.status(400).send('Tytuł: 1–200 znaków');
+  }
+  if (!body || body.trim().length === 0 || body.length > 5000) {
+    return res.status(400).send('Treść: 1–5000 znaków');
+  }
   db.prepare(
-    `INSERT INTO posts (author_id, title, body) VALUES (?, ?, ?)`
-  ).run(req.session.user.id, title, body);
+    'INSERT INTO posts (author_id, title, body) VALUES (?, ?, ?)'
+  ).run(req.session.user.id, title.trim(), body.trim());
   res.redirect('/posts');
 });
 
@@ -33,13 +36,14 @@ router.get('/:id', (req, res) => {
   res.render('post', { post, comments });
 });
 
-// VULN: brak CSRF, brak autoryzacji (anon może komentować jako "anon")
-// VULN: treść komentarza renderowana raw (stored XSS — patrz views/post.ejs)
-router.post('/:id/comment', (req, res) => {
-  const author = req.session.user ? req.session.user.username : 'anon';
+router.post('/:id/comment', requireAuth, (req, res) => {
+  const { body } = req.body;
+  if (!body || body.trim().length === 0 || body.length > 1000) {
+    return res.status(400).send('Komentarz: 1–1000 znaków');
+  }
   db.prepare(
-    `INSERT INTO comments (post_id, author, body) VALUES (?, ?, ?)`
-  ).run(req.params.id, author, req.body.body);
+    'INSERT INTO comments (post_id, author, body) VALUES (?, ?, ?)'
+  ).run(req.params.id, req.session.user.username, body.trim());
   res.redirect(`/posts/${req.params.id}`);
 });
 

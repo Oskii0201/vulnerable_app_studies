@@ -3,3 +3,5 @@ node_modules/
 vulnerable/uploads/*
 !vulnerable/uploads/.gitkeep
 .DS_Store
+.idea/
+.claude/

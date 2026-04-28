@@ -1,6 +1,8 @@
 const express = require('express');
 const session = require('express-session');
 const cookieParser = require('cookie-parser');
+const helmet = require('helmet');
+const csrf = require('csurf');
 const path = require('path');
 
 const { initDb } = require('./db');
@@ -13,31 +15,51 @@ initDb();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const IS_PROD = process.env.NODE_ENV === 'production';
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
+
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc:  ["'self'"],
+      styleSrc:   ["'self'", "'unsafe-inline'"],
+      imgSrc:     ["'self'", 'data:'],
+      frameSrc:   ["'none'"],
+    }
+  },
+  hsts: IS_PROD ? { maxAge: 31536000, includeSubDomains: true } : false,
+}));
 
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(cookieParser());
 
-// VULN: słaba konfiguracja sesji — twardo zakodowany sekret,
-// brak httpOnly, brak secure, brak sameSite, saveUninitialized=true
+const SESSION_SECRET = process.env.SESSION_SECRET || (() => {
+  if (!IS_PROD) return 'dev-only-secret-change-in-prod';
+  throw new Error('SESSION_SECRET env var is required in production');
+})();
+
 app.use(session({
-  secret: 'secret123',
-  resave: true,
-  saveUninitialized: true,
-  cookie: { httpOnly: false, secure: false }
+  secret: SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    secure: IS_PROD,
+    sameSite: 'lax',
+    maxAge: 2 * 60 * 60 * 1000,
+  }
 }));
 
-// VULN: brak helmet / nagłówków bezpieczeństwa (CSP, HSTS, X-Content-Type-Options, ...)
-
-// VULN: katalog uploads serwowany bezpośrednio z web roota
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use('/static', express.static(path.join(__dirname, 'public')));
+app.use(csrf({ cookie: false }));
 
 app.use((req, res, next) => {
   res.locals.user = req.session.user || null;
+  res.locals.csrfToken = req.csrfToken();
   next();
 });
 
@@ -50,11 +72,12 @@ app.use('/posts', postRoutes);
 app.use('/files', fileRoutes);
 app.use('/users', userRoutes);
 
-// VULN: globalny handler błędów ujawnia stack trace i zapytanie SQL
 app.use((err, req, res, next) => {
-  res.status(500).send(
-    `<h1>Błąd serwera</h1><pre>${err.stack}</pre><pre>${err.sql || ''}</pre>`
-  );
+  if (err.code === 'EBADCSRFTOKEN') {
+    return res.status(403).send('<h1>Nieprawidłowy token CSRF</h1><p>Wróć i spróbuj ponownie.</p>');
+  }
+  console.error(err);
+  res.status(500).send('<h1>Wystąpił błąd serwera</h1><p>Spróbuj ponownie później.</p>');
 });
 
 app.listen(PORT, () => {
